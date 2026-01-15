@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Belajar Surel — Mode Proyektor</title>
+  <style>
+    :root{
+      --bg:#fffdf8;
+      --card:#ffffff;
+      --accent:#ff6b6b;
+      --accent2:#4ecdc4;
+      --text:#1f2937;
+      --muted:#616161;
+      --highlight:#fff7cf;
+    }
+    *{box-sizing:border-box;font-family:"Segoe UI",Roboto,Arial,sans-serif}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,var(--bg),#fff);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      font-size:22px; /* besar untuk proyektor */
+    }
+
+    /* Header */
+    header{
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+      color:white;padding:18px;border-bottom:6px solid rgba(0,0,0,0.06);
+    }
+    .wrap{max-width:1200px;margin:10px auto;padding:12px;display:flex;align-items:center;justify-content:space-between}
+    h1{margin:0;font-size:56px;letter-spacing:0.5px}
+    .subtitle{font-size:20px;opacity:0.95}
+
+    /* Logo SDIT di kanan header (sejajar tombol) */
+    .header-right{display:flex;align-items:center;gap:12px}
+    .logo-sdit{
+      display:block;
+      width:92px;
+      height:auto;
+      border-radius:8px;
+      box-shadow:0 8px 20px rgba(0,0,0,0.18);
+      background:white;
+      padding:6px;
+      flex-shrink:0;
+    }
+
+    /* Layout */
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:18px;padding:12px}
+    .card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 10px 30px rgba(16,24,40,0.06)}
+    .sidebar{min-height:560px}
+
+    /* Sidebar */
+    .folder{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+    .folder button{
+      display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;border:1px solid transparent;background:transparent;cursor:pointer;
+      font-size:22px;text-align:left;
+    }
+    .folder button.active{
+      background:linear-gradient(90deg,rgba(78,205,196,0.12),rgba(255,107,107,0.08));
+      border-color:rgba(0,0,0,0.04);
+      transform:translateY(-2px);
+    }
+
+    .inbox-list{overflow:auto;max-height:420px;margin-top:12px;padding-right:6px}
+    .email-item{
+      padding:14px;border-radius:12px;border:1px dashed transparent;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;cursor:pointer;
+      background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.4));
+      transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .email-item:hover{transform:scale(1.02);box-shadow:0 8px 24px rgba(16,24,40,0.08)}
+    .from{font-weight:800;font-size:26px}
+    .sub{font-size:20px;color:var(--muted)}
+
+    /* Main */
+    .main{min-height:560px}
+    .toolbar{display:flex;gap:12px;align-items:center}
+    .btn{padding:12px 16px;border-radius:12px;border:0;cursor:pointer;font-size:20px}
+    .btn.primary{background:var(--accent);color:white;box-shadow:0 8px 18px rgba(255,107,107,0.18)}
+    .btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06)}
+
+    .viewer{margin-top:14px;padding:16px;border-radius:12px;min-height:280px}
+    .viewer h2{font-size:40px;margin:0 0 8px}
+    .viewer p{font-size:22px;line-height:1.35}
+
+    /* Compose */
+    .compose{display:none;flex-direction:column;gap:10px}
+    label{font-weight:700;font-size:20px}
+    input, textarea{
+      font-size:22px;padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,0.08);width:100%;
+    }
+    textarea{min-height:160px}
+    .attachment-list{display:flex;gap:10px;flex-wrap:wrap}
+    .attach-chip{background:#f3f3f3;padding:8px 12px;border-radius:999px;font-size:16px}
+
+    /* Email viewer */
+    #emailViewer{display:none}
+    #viewFrom{font-weight:900;font-size:28px}
+    #viewSubject{font-size:22px;color:var(--muted);margin-top:4px}
+    #viewBody{margin-top:14px;font-size:22px;line-height:1.6;white-space:pre-wrap}
+
+    /* Sent list */
+    #sentList{display:none}
+    #sentItems .email-item{background:linear-gradient(180deg,#f9fff9,#fff)}
+
+    /* Animations */
+    .card{animation:cardIn .5s ease}
+    @keyframes cardIn{
+      from{opacity:0; transform:translateY(8px)}
+      to{opacity:1; transform:translateY(0)}
+    }
+    .email-item.flash{
+      background: linear-gradient(90deg, #fff9d6, #fff);
+      box-shadow:0 12px 30px rgba(255,193,7,0.12);
+    }
+
+    /* Fullscreen tweaks */
+    .fullscreen {
+      width:100vw; height:100vh; padding:0; margin:0; overflow:auto;
+    }
+
+    /* Responsive */
+    @media (max-width:900px){
+      .grid{grid-template-columns:1fr}
+      .sidebar{order:2}
+      h1{font-size:36px}
+      .logo-sdit{display:none} /* sembunyikan logo di layar kecil agar tidak menghalangi */
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <h1>Belajar Surel ✉️</h1>
+      </div>
+
+      <!-- kanan header: tombol + logo (logo dipindahkan ke sini supaya tidak menutup) -->
+      <div class="header-right">
+        <button class="btn ghost" onclick="toggleFullscreen()" id="fsBtn" title="Layar Penuh">⛶ Layar Penuh</button>
+        <!-- letakkan file logosdit.jpg di folder yang sama -->
+        <img src="logosdit.png" alt="Logo SDIT" class="logo-sdit" />
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <!-- SIDEBAR -->
+      <aside class="card sidebar">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:24px">Menu</strong>
+          <small style="color:var(--muted);font-size:18px">Kelas 5 SD</small>
+        </div>
+
+        <div class="folder">
+          <button id="btn-inbox" class="active" onclick="showFolder('inbox')">📥 Kotak Masuk</button>
+          <button id="btn-compose" onclick="toggleCompose()">✍️ Tulis Surel</button>
+          <button id="btn-sent" onclick="showFolder('sent')">📤 Terkirim</button>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(0,0,0,0.06);margin:12px 0">
+
+        <div style="font-size:20px;opacity:0.95">Contoh Surel</div>
+        <div class="inbox-list" id="emailList"></div>
+      </aside>
+
+      <!-- MAIN -->
+      <section class="card main">
+        <div class="toolbar">
+          <button class="btn primary" onclick="toggleCompose()">✍️ Tulis Surel</button>
+          <div style="margin-left:auto;color:var(--muted);font-size:18px">Simulasi lokal, tidak mengirim email sungguhan</div>
+        </div>
+
+        <div class="viewer" id="viewer">
+          <div id="welcome">
+            <h2>Halo! Yuk belajar pakai surel</h2>
+            <p>Surel (surat elektronik) adalah cara mengirim pesan lewat internet. Di sini kita akan melihat contoh menulis dan membaca pesan. <strong>Gunakan tombol "Tulis Surel" untuk mencoba menulis pesan.</strong></p>
+
+            <h3 style="font-size:30px">Bagian-bagian Surel</h3>
+            <ul style="font-size:22px;line-height:1.6">
+              <li><strong>Ke (To):</strong> Siapa penerima</li>
+              <li><strong>Judul (Subject):</strong> Ringkasan pesan</li>
+              <li><strong>Isi Pesan (Body):</strong> Pesan lengkap</li>
+              <li><strong>Lampiran (Attachment):</strong> Nama file yang dikirim</li>
+            </ul>
+
+            <h3 style="font-size:30px">Cara Menulis Pesan Sederhana</h3>
+            <ol style="font-size:22px;line-height:1.6">
+              <li>Mulai dengan sapaan: "Assalamu'alaikum, Yan/Bun..."</li>
+              <li>Tulis maksudmu singkat dan jelas.</li>
+              <li>Tutup dengan ucapan terima kasih dan nama kamu.</li>
+            </ol>
+
+            <p style="font-size:20px">Contoh isi pesan tersedia saat kamu klik tombol <em>Tulis Surel</em>.</p>
+          </div>
+
+          <!-- Compose form -->
+          <div id="composeArea" class="compose">
+            <label for="to">Ke (To):</label>
+            <input id="to" placeholder="contoh: guru@sekolah.or.id" />
+
+            <label for="subject">Judul (Subject):</label>
+            <input id="subject" placeholder="Judul pesan singkat" />
+
+            <label for="body">Isi Pesan:</label>
+            <textarea id="body" placeholder="Contoh:
+Halo Yanda Budi,
+Saya sudah mengerjakan tugas matematika.
+Terima kasih.
+- Andi"></textarea>
+
+            <div style="display:flex;gap:12px;align-items:center">
+              <input type="file" id="fileInput" />
+              <div class="attachment-list" id="attachments"></div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:center;margin-top:8px">
+              <button class="btn primary" onclick="sendEmail()">Kirim</button>
+              <button class="btn ghost" onclick="cancelCompose()">Batal</button>
+              <div id="sendStatus" style="margin-left:auto;color:var(--muted);font-size:18px"></div>
+            </div>
+          </div>
+
+          <!-- Email viewer -->
+          <div id="emailViewer">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div id="viewFrom"></div>
+                <div id="viewSubject"></div>
+              </div>
+              <div>
+                <button class="btn ghost" onclick="replyEmail()">Balas</button>
+              </div>
+            </div>
+            <hr style="border:none;border-top:1px solid rgba(0,0,0,0.06);margin:14px 0">
+            <div id="viewBody"></div>
+            <div id="viewAttachments" style="margin-top:12px;font-size:18px"></div>
+          </div>
+
+          <!-- Sent list -->
+          <div id="sentList">
+            <h3 style="font-size:30px">Pesan Terkirim</h3>
+            <div id="sentItems"></div>
+          </div>
+        </div>
+
+        <footer style="margin-top:14px;font-size:18px;color:var(--muted)">
+          Tips guru: gunakan tombol <strong>Layar Penuh</strong> untuk presentasi.
+        </footer>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // ===== Data contoh (offline) =====
+    const sampleEmails = [
+      {from: 'Yanda Budi (Guru)', subject: 'Tugas Matematika', body: 'Halo, jangan lupa kirim tugas Matematika sebelum Jumat ya!'},
+      {from: 'Bunda Tia (Kepala Sekolah)', subject: 'Pengumuman Libur', body: 'Besok kita ada kegiatan sekolah, pulang jam 12.'},
+      {from: 'Bobon', subject: 'Yuk Belajar Bareng', body: 'Mau belajar pelajaran IPA bareng nanti sore?'}
+    ];
+    let inbox = [...sampleEmails];
+    let sent = [];
+
+    // ===== Elemen helper =====
+    const el = id => document.getElementById(id);
+
+    // ===== Render Kotak Masuk =====
+    function renderInbox(){
+      const emailListEl = el('emailList');
+      emailListEl.innerHTML = '';
+      inbox.forEach((e,i)=>{
+        const div = document.createElement('div');
+        div.className = 'email-item';
+        div.innerHTML = `<div style="max-width:78%"><div class='from'>${escapeHtml(e.from)}</div><div class='sub'>${escapeHtml(e.subject)}</div></div><div style='font-size:18px;color:var(--muted)'>Baca</div>`;
+        div.onclick = ()=> openEmail(i);
+        emailListEl.appendChild(div);
+      });
+    }
+
+    // ===== Open Email (dengan sorotan) =====
+    function openEmail(i){
+      const e = inbox[i];
+      // tampilkan viewer
+      el('welcome').style.display = 'none';
+      el('composeArea').style.display = 'none';
+      el('emailViewer').style.display = 'block';
+      el('sentList').style.display = 'none';
+
+      // isi konten
+      el('viewFrom').textContent = e.from;
+      el('viewSubject').textContent = e.subject || '';
+      el('viewBody').textContent = e.body || '';
+      el('viewAttachments').innerHTML = '';
+
+      // efek sorot (flash)
+      const viewer = el('emailViewer');
+      viewer.classList.add('flash');
+      setTimeout(()=> viewer.classList.remove('flash'), 900);
+
+      // highlight item di list (opsional visual)
+      const items = document.querySelectorAll('.email-item');
+      items.forEach((it, idx) => {
+        it.style.opacity = idx === i ? '1' : '0.85';
+        it.style.transform = idx === i ? 'scale(1.02)' : 'scale(1)';
+      });
+
+      highlightFolder('inbox');
+    }
+
+    // ===== Compose controls =====
+    function toggleCompose(){
+      el('emailViewer').style.display = 'none';
+      el('sentList').style.display = 'none';
+      if(el('composeArea').style.display === 'flex'){
+        el('composeArea').style.display = 'none';
+        el('welcome').style.display = 'block';
+      } else {
+        el('composeArea').style.display = 'flex';
+        el('composeArea').scrollIntoView({behavior:'smooth'});
+        el('welcome').style.display = 'none';
+        // contoh prefill untuk demo
+        el('to').value = 'guru@sekolah.or.id';
+        el('subject').value = 'Laporan Tugas';
+        el('body').value = 'Contoh:\nPermisi Yanda Budi,\nSaya sudah menyelesaikan tugas.\nTerima kasih.\n- Nama';
+      }
+      highlightFolder(null);
+    }
+
+    document.getElementById('fileInput').addEventListener('change', (e)=>{
+      const files = Array.from(e.target.files);
+      const list = el('attachments');
+      list.innerHTML = '';
+      files.forEach(f=>{
+        const chip = document.createElement('div');
+        chip.className='attach-chip';
+        chip.textContent = f.name;
+        list.appendChild(chip);
+      });
+    });
+
+    function cancelCompose(){
+      el('to').value = '';
+      el('subject').value = '';
+      el('body').value = '';
+      el('fileInput').value = '';
+      el('attachments').innerHTML = '';
+      el('composeArea').style.display = 'none';
+      el('welcome').style.display = 'block';
+    }
+
+    // ===== Send (simulasi) =====
+    function sendEmail(){
+      const to = el('to').value.trim();
+      const subject = el('subject').value.trim();
+      const body = el('body').value.trim();
+      const status = el('sendStatus');
+      if(!to || !subject || !body){
+        status.textContent = 'Isi semua bagian: To, Subject, dan Pesan.';
+        status.style.color='red';
+        return;
+      }
+      status.textContent = 'Mengirim...';
+      status.style.color='var(--muted)';
+      setTimeout(()=>{
+        status.textContent = 'Terkirim ✅';
+        status.style.color='green';
+        // push ke sent (simulasi)
+        sent.unshift({to, subject, body, attachments: Array.from(document.getElementById('fileInput').files).map(f=>f.name), time: Date.now()});
+        // simulasikan masuk ke inbox jika penerima adalah salah satu contoh (bisa diklik di list)
+        inbox.unshift({from: 'Kamu', subject, body});
+        // reset form
+        setTimeout(()=>{
+          cancelCompose();
+          status.textContent = '';
+          renderInbox();
+          renderSentList();
+        },600);
+      },900);
+    }
+
+    // ===== Render Sent =====
+    function renderSentList(){
+      const container = el('sentItems');
+      container.innerHTML = '';
+      if(sent.length === 0){
+        container.innerHTML = '<div style="color:var(--muted);padding:8px;font-size:20px">Belum mengirim pesan.</div>';
+        return;
+      }
+      sent.forEach((s,i)=>{
+        const div = document.createElement('div');
+        div.className = 'email-item';
+        div.innerHTML = `<div style="max-width:78%"><div class='from'>Kepada: ${escapeHtml(s.to)}</div><div class='sub'>${escapeHtml(s.subject)}</div></div><div style='font-size:18px;color:var(--muted)'>${new Date(s.time).toLocaleTimeString()}</div>`;
+        div.onclick = ()=> {
+          el('welcome').style.display = 'none';
+          el('composeArea').style.display = 'none';
+          el('emailViewer').style.display = 'block';
+          el('sentList').style.display = 'none';
+          el('viewFrom').textContent = 'Kepada: ' + s.to;
+          el('viewSubject').textContent = s.subject;
+          el('viewBody').textContent = s.body;
+          el('viewAttachments').innerHTML = s.attachments && s.attachments.length ? '<strong>Lampiran:</strong> ' + s.attachments.join(', ') : '';
+        };
+        container.appendChild(div);
+      });
+    }
+
+    // ===== Reply helper =====
+    function replyEmail(){
+      toggleCompose();
+      const subj = el('viewSubject').textContent || '';
+      el('subject').value = subj.startsWith('Re:') ? subj : 'Re: ' + subj;
+      // try to prefill To with sender if available (very simple)
+      const fromText = el('viewFrom').textContent || '';
+      const match = fromText.match(/\(([^)]+)\)/);
+      if(match && match[1]) el('to').value = match[1];
+      else el('to').value = '';
+      el('body').value = '\n\n---\nBalas pesan di atas:';
+    }
+
+    // ===== Folder highlight =====
+    function highlightFolder(name){
+      ['btn-inbox','btn-compose','btn-sent'].forEach(id=> {
+        const elb = document.getElementById(id);
+        if(!elb) return;
+        elb.classList.remove('active');
+      });
+      if(name === 'inbox') el('btn-inbox').classList.add('active');
+      if(name === 'sent') el('btn-sent').classList.add('active');
+    }
+    function showFolder(name){
+      el('composeArea').style.display='none';
+      el('emailViewer').style.display='none';
+      el('sentList').style.display='none';
+      el('welcome').style.display='none';
+      if(name === 'inbox') el('welcome').style.display='block';
+      if(name === 'sent') {
+        el('sentList').style.display='block';
+        renderSentList();
+      }
+      highlightFolder(name);
+    }
+
+    // ===== Reset example =====
+    function resetExample(){
+      inbox = [...sampleEmails];
+      sent = [];
+      el('sendStatus').textContent = '';
+      el('welcome').style.display = 'block';
+      el('emailViewer').style.display = 'none';
+      el('composeArea').style.display = 'none';
+      renderInbox();
+      renderSentList();
+    }
+
+    // ===== Demo mode (guru) =====
+    let _demoTimeouts = [];
+    function clearDemoTimeouts(){ _demoTimeouts.forEach(t=>clearTimeout(t)); _demoTimeouts = []; }
+
+    function startDemo(){
+      clearDemoTimeouts();
+      // Step 1: show welcome
+      el('welcome').style.display = 'block';
+      el('emailViewer').style.display = 'none';
+      el('composeArea').style.display = 'none';
+      highlightFolder('inbox');
+
+      // Step 2: after 1s open first email (highlight)
+      _demoTimeouts.push(setTimeout(()=> {
+        if(inbox.length === 0) return;
+        openEmail(0);
+      }, 1000));
+
+      // Step 3: after 3s open compose and prefill sample
+      _demoTimeouts.push(setTimeout(()=> {
+        toggleCompose();
+        el('to').value = 'guru@sekolah.or.id';
+        el('subject').value = 'Contoh Tugas Sederhana';
+        el('body').value = 'Permisi Yanda Budi,\nSaya telah mengerjakan tugas seperti petunjuk.\nTerima kasih.\n- Andi';
+      }, 3800));
+
+      // Step 4: after 7s show small tip
+      _demoTimeouts.push(setTimeout(()=> {
+        alert('Demo: Klik "Kirim" untuk mensimulasikan pengiriman. Tekan Reset untuk mengembalikan contoh.');
+      }, 7600));
+    }
+
+    // ===== Fullscreen =====
+    function toggleFullscreen(){
+      const elBody = document.documentElement;
+      if(!document.fullscreenElement){
+        elBody.requestFullscreen?.();
+        elBody.classList.add('fullscreen');
+        el('fsBtn').textContent = '❐ Keluar Layar Penuh';
+      } else {
+        document.exitFullscreen?.();
+        elBody.classList.remove('fullscreen');
+        el('fsBtn').textContent = '⛶ Layar Penuh';
+      }
+    }
+    document.addEventListener('fullscreenchange', ()=> {
+      if(!document.fullscreenElement){
+        document.documentElement.classList.remove('fullscreen');
+        el('fsBtn').textContent = '⛶ Layar Penuh';
+      }
+    });
+
+    // ===== Utility: escape HTML (very small) =====
+    function escapeHtml(text){
+      if(!text) return '';
+      return text.replace(/[&<>"]/g, function(t){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[t]; });
+    }
+
+    // ===== Init =====
+    renderInbox();
+    renderSentList();
+  </script>
+</body>
+</html>
